@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IPTV Dashboard</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #121212; color: white; margin: 0; padding: 20px; }
+        .container { max-width: 1200px; margin: auto; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 15px; margin-top: 20px; }
+        .card { background: #1f1f1f; padding: 15px; border-radius: 12px; text-align: center; cursor: pointer; border: 1px solid #333; transition: 0.3s; }
+        .card:hover { background: #ff4757; transform: translateY(-5px); border-color: #ff6b81; }
+        .card img { width: 100%; height: 100px; object-fit: contain; border-radius: 8px; margin-bottom: 10px; }
+        .btn-back { background: #333; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; margin-bottom: 20px; display: none; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>مكتبة القنوات المباشرة</h1>
+    <button id="backBtn" class="btn-back" onclick="loadCategories()">← العودة للأقسام</button>
+    <div id="content" class="grid"></div>
+</div>
+
+<script>
+    const content = document.getElementById('content');
+    const backBtn = document.getElementById('backBtn');
+
+    // تحميل الأقسام
+    async function loadCategories() {
+        backBtn.style.display = 'none';
+        content.innerHTML = 'جاري التحميل...';
+        const response = await fetch('config.php?action=get_live_categories');
+        const categories = await response.json();
+        
+        content.innerHTML = '';
+        categories.forEach(cat => {
+            const div = document.createElement('div');
+            div.className = 'card';
+            div.innerHTML = `<h3>${cat.category_name}</h3>`;
+            div.onclick = () => loadChannels(cat.category_id);
+            content.appendChild(div);
+        });
+    }
+
+    // تحميل القنوات داخل القسم
+    async function loadChannels(catId) {
+        backBtn.style.display = 'block';
+        content.innerHTML = 'جاري تحميل القنوات...';
+        const response = await fetch(`config.php?action=get_live_streams&category_id=${catId}`);
+        const channels = await response.json();
+        
+        content.innerHTML = '';
+        channels.forEach(ch => {
+            const div = document.createElement('div');
+            div.className = 'card';
+            const icon = ch.stream_icon ? ch.stream_icon : 'https://via.placeholder.com/150x100?text=No+Logo';
+            div.innerHTML = `<img src="${icon}"><h4>${ch.name}</h4>`;
+            // توجيه المستخدم لملف المشغل مع إرسال ID القناة
+            div.onclick = () => window.open(`player.php?id=${ch.stream_id}`, '_blank');
+            content.appendChild(div);
+        });
+    }
+
+    loadCategories();
+</script>
+</body>
+</html>
